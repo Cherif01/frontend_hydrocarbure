@@ -1,0 +1,137 @@
+<div class="dashboard-container">
+
+  <!-- ===== Navbar ===== -->
+  <header class="navbar">
+    <div class="navbar-brand">
+      <mat-icon>local_gas_station</mat-icon>
+      <span>MDF - GUINEA</span>
+    </div>
+    <span class="flex-1"></span>
+
+    @if (isAdmin()) {
+    <button class="admin-nav-btn" (click)="goToAdmin()">
+      <mat-icon>admin_panel_settings</mat-icon>
+      <span>Administration</span>
+    </button>
+    }
+
+    <div class="navbar-user">
+      <div class="user-avatar">
+        <mat-icon>{{ isAdmin() ? 'admin_panel_settings' : 'person' }}</mat-icon>
+      </div>
+      <div class="user-meta">
+        <span class="user-name">{{ currentUser()?.name }}</span>
+        <span class="user-role">
+          @if (currentUser()?.role === 'super_admin') { Super Administrateur }
+          @else if (currentUser()?.role === 'admin') { Administrateur }
+          @else { Utilisateur }
+        </span>
+      </div>
+      <button mat-icon-button [matMenuTriggerFor]="userMenu">
+        <mat-icon>expand_more</mat-icon>
+      </button>
+    </div>
+    <mat-menu #userMenu="matMenu" xPosition="before">
+      <button mat-menu-item (click)="logout()">
+        <mat-icon>logout</mat-icon><span>Déconnexion</span>
+      </button>
+    </mat-menu>
+  </header>
+
+  <!-- ===== Hero ===== -->
+  <div class="hero">
+    <div class="hero-inner">
+      <h1>Mes Applications</h1>
+      @if (loadingModules()) {
+        <p>Chargement...</p>
+      } @else {
+        <p>{{ accessibleCount() }} application{{ accessibleCount() > 1 ? 's' : '' }} disponible{{ accessibleCount() > 1 ? 's' : '' }}</p>
+      }
+    </div>
+    <div class="hero-wave">
+      <svg viewBox="0 0 1440 60" preserveAspectRatio="none">
+        <path d="M0,30 C480,60 960,0 1440,30 L1440,60 L0,60 Z" fill="#f0f4f8" />
+      </svg>
+    </div>
+  </div>
+
+  <!-- ===== Grid ===== -->
+  <section class="apps-section">
+
+    @if (loadingModules()) {
+      <!-- Skeleton -->
+      <div class="apps-grid">
+        @for (_ of [1,2,3,4]; track $index) {
+          <div class="card-sk">
+            <div class="sk-bar"></div>
+            <div class="sk-body">
+              <div class="sk sk-icon"></div>
+              <div class="sk sk-title"></div>
+              <div class="sk sk-desc"></div>
+              <div class="sk sk-desc sk-desc-short"></div>
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (visibleApps().length === 0) {
+      <!-- Aucune app -->
+      <div class="empty-apps">
+        <mat-icon>apps_outage</mat-icon>
+        <h3>Aucune application disponible</h3>
+        <p>Vous n'avez encore aucune affectation. Contactez votre administrateur.</p>
+      </div>
+    } @else {
+      <div class="apps-grid">
+        @for (app of visibleApps(); track app.id) {
+          <div class="card-outer" [class.accessible]="canAccess(app)"
+            [matTooltip]="!canAccess(app) ? getLockedReason(app) : ''" matTooltipPosition="above"
+            (click)="openApp(app)">
+            <div class="card" [class.locked]="!canAccess(app)">
+
+              <!-- Color top bar -->
+              <div class="card-bar" [style.background]="canAccess(app) ? app.color : '#cbd5e1'"></div>
+
+              <!-- Lock overlay -->
+              @if (!canAccess(app)) {
+                <div class="lock-overlay">
+                  <div class="lock-circle">
+                    <mat-icon>{{ app.status === 'coming-soon' ? 'construction' : 'lock' }}</mat-icon>
+                  </div>
+                  @if (app.status === 'coming-soon') {
+                    <span class="lock-label">À venir</span>
+                    <span class="lock-sub">En cours de développement</span>
+                  } @else {
+                    <span class="lock-label">Accès refusé</span>
+                    <span class="lock-sub">Aucune affectation active</span>
+                  }
+                </div>
+              }
+
+              <!-- Card body -->
+              <div class="card-body">
+                <div class="app-icon" [style.background]="canAccess(app) ? app.color + '18' : '#f1f5f9'">
+                  <mat-icon [style.color]="canAccess(app) ? app.color : '#94a3b8'">{{ app.icon }}</mat-icon>
+                </div>
+                <h3 class="app-name" [class.dimmed]="!canAccess(app)">{{ app.name }}</h3>
+                <p class="app-desc">{{ app.description }}</p>
+                <div class="card-footer">
+                  @if (app.status === 'active' && canAccess(app)) {
+                    <span class="chip chip-ok"><mat-icon>check_circle</mat-icon>Disponible</span>
+                    <mat-icon class="arrow-icon" [style.color]="app.color">east</mat-icon>
+                  } @else if (app.status === 'active') {
+                    <span class="chip chip-lock"><mat-icon>lock</mat-icon>Accès restreint</span>
+                  } @else if (app.status === 'coming-soon') {
+                    <span class="chip chip-soon"><mat-icon>schedule</mat-icon>Bientôt</span>
+                  } @else {
+                    <span class="chip chip-maint"><mat-icon>build</mat-icon>Maintenance</span>
+                  }
+                </div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </section>
+
+</div>

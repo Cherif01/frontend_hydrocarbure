@@ -1,0 +1,135 @@
+<div class="login-container">
+
+  <!-- ===== Left: Brand Side ===== -->
+  <div class="brand-side">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="dot-grid"></div>
+
+    <div class="brand-content">
+
+      <div class="logo-block">
+        <div class="logo-icon">
+          <mat-icon>local_gas_station</mat-icon>
+        </div>
+        <div class="logo-text">
+          <h1>HydroGest</h1>
+          <span>Système de Gestion Intégré</span>
+        </div>
+      </div>
+
+      <div class="slogan-wrapper">
+        @for (slogan of slogans; track slogan; let i = $index) {
+          <p class="slogan-text" [class.active]="currentSloganIndex() === i">{{ slogan }}</p>
+        }
+      </div>
+
+      <div class="features">
+        <div class="feature-item">
+          <div class="feature-dot"></div>
+          <span>Suivi des stocks en temps réel</span>
+        </div>
+        <div class="feature-item">
+          <div class="feature-dot"></div>
+          <span>Gestion complète des shifts pompistes</span>
+        </div>
+        <div class="feature-item">
+          <div class="feature-dot"></div>
+          <span>Rapports financiers automatisés</span>
+        </div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat">
+          <strong>5</strong>
+          <span>Applications</span>
+        </div>
+        <div class="stat-sep"></div>
+        <div class="stat">
+          <strong>16+</strong>
+          <span>Modules API</span>
+        </div>
+        <div class="stat-sep"></div>
+        <div class="stat">
+          <strong>🇬🇳</strong>
+          <span>Guinée</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ===== Right: Form Side ===== -->
+  <div class="form-side">
+    <div class="form-card">
+
+      <div class="lock-badge">
+        <div class="pulse-ring"></div>
+        <mat-icon>lock</mat-icon>
+      </div>
+
+      <div class="form-header">
+        <h2>Connexion</h2>
+        <p>Accédez à votre espace de gestion</p>
+      </div>
+
+      <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="login-form">
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Numéro de téléphone</mat-label>
+          <span matPrefix class="phone-prefix">
+            <span class="flag">🇬🇳</span>+224&nbsp;
+          </span>
+          <input matInput formControlName="phone" type="tel"
+                 placeholder="6XX XXX XXX" autocomplete="tel" maxlength="9" />
+          @if (loginForm.get('phone')?.invalid && loginForm.get('phone')?.touched) {
+            <mat-error>Numéro invalide (9 chiffres requis)</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Mot de passe</mat-label>
+          <mat-icon matPrefix class="field-prefix-icon">lock_outline</mat-icon>
+          <input matInput formControlName="password"
+                 [type]="hidePassword() ? 'password' : 'text'"
+                 placeholder="Entrez votre mot de passe"
+                 autocomplete="current-password" />
+          <button mat-icon-button matSuffix type="button" (click)="togglePassword()">
+            <mat-icon>{{ hidePassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+          </button>
+        </mat-form-field>
+
+        @if (loginError()) {
+          <div class="error-message">
+            <mat-icon>error_outline</mat-icon>
+            Identifiants incorrects. Veuillez réessayer.
+          </div>
+        }
+
+        <button mat-raised-button type="submit" class="submit-btn"
+                [disabled]="loginForm.invalid || isLoading()">
+          @if (isLoading()) {
+            <span class="btn-inner">
+              <mat-spinner diameter="20"></mat-spinner>
+              <span>Connexion en cours…</span>
+            </span>
+          } @else {
+            <span class="btn-inner">
+              <mat-icon>login</mat-icon>
+              <span>Se connecter</span>
+            </span>
+          }
+        </button>
+
+      </form>
+
+      <div class="security-note">
+        <mat-icon>shield</mat-icon>
+        <span>Connexion sécurisée — vos données sont protégées</span>
+      </div>
+
+    </div>
+  </div>
+
+</div>

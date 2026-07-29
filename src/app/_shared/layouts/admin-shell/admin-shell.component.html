@@ -1,0 +1,91 @@
+@if (isLoading()) {
+  <app-loader
+    [appName]="appInfo.name"
+    [appIcon]="appInfo.icon"
+    [appColor]="appInfo.color"
+    (loaded)="onLoaded()"
+  ></app-loader>
+} @else {
+  <div class="admin-wrapper" [class.sidebar-closed]="!sidebarOpen()">
+
+    @if (sidebarOpen()) {
+      <div class="mobile-overlay" (click)="toggleSidebar()"></div>
+    }
+
+    <!-- ===== Header ===== -->
+    <header class="admin-header">
+      <div class="header-left">
+        <button class="icon-btn" (click)="toggleSidebar()">
+          <mat-icon>menu</mat-icon>
+        </button>
+        <div class="header-brand">
+          <div class="brand-icon-wrap">
+            <mat-icon>{{ appInfo.icon }}</mat-icon>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">{{ appInfo.name }}</span>
+            <span class="brand-sub">Panneau de contrôle</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <button class="icon-btn" (click)="goToApps()" [matTooltip]="'Mes Applications'">
+          <mat-icon>apps</mat-icon>
+        </button>
+        <button class="user-btn" [matMenuTriggerFor]="userMenu">
+          <div class="user-ava">
+            <mat-icon>person</mat-icon>
+          </div>
+          <div class="user-info">
+            <span class="user-name">{{ currentUser()?.name }}</span>
+            <span class="user-role">Admin</span>
+          </div>
+          <mat-icon class="caret">expand_more</mat-icon>
+        </button>
+        <mat-menu #userMenu="matMenu" xPosition="before">
+          <button mat-menu-item (click)="goToApps()">
+            <mat-icon>apps</mat-icon><span>Mes Applications</span>
+          </button>
+          <mat-divider></mat-divider>
+          <button mat-menu-item (click)="logout()">
+            <mat-icon>logout</mat-icon><span>Déconnexion</span>
+          </button>
+        </mat-menu>
+      </div>
+    </header>
+
+    <div class="admin-body">
+      <!-- ===== Sidebar ===== -->
+      <aside class="admin-sidebar">
+        <nav class="admin-nav">
+          @for (group of groupedMenu(); track $index) {
+            @if (group.section) {
+              <p class="section-label">{{ group.section }}</p>
+            }
+            @for (item of group.items; track item.route) {
+              <a
+                class="nav-item"
+                [routerLink]="item.route"
+                routerLinkActive="active"
+                (click)="onMobileNav()"
+              >
+                <mat-icon>{{ item.icon }}</mat-icon>
+                <span>{{ item.label }}</span>
+                @if (item.badge) {
+                  <span class="nav-badge">{{ item.badge }}</span>
+                }
+              </a>
+            }
+          }
+        </nav>
+      </aside>
+
+      <!-- ===== Content ===== -->
+      <main class="admin-content">
+        <router-outlet />
+      </main>
+    </div>
+
+  </div>
+}

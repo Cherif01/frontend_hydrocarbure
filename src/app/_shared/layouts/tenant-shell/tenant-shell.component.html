@@ -1,0 +1,109 @@
+@if (isLoading()) {
+  <app-loader
+    [appName]="appInfo.name"
+    [appIcon]="appInfo.icon"
+    [appColor]="appInfo.color"
+    (loaded)="onLoaded()"
+  ></app-loader>
+} @else {
+  <div class="shell-wrapper" [class.sidebar-hidden]="sidebarCollapsed()">
+
+    <!-- Mobile overlay -->
+    @if (!sidebarCollapsed()) {
+      <div class="mobile-overlay" (click)="toggleSidebar()"></div>
+    }
+
+    <!-- ===== Sidebar ===== -->
+    <aside class="sidebar">
+      <!-- Brand -->
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <mat-icon>local_gas_station</mat-icon>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">HydroGest</span>
+          <span class="brand-sub">{{ appInfo.name }}</span>
+        </div>
+        <button mat-icon-button class="close-btn" (click)="toggleSidebar()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+
+      <hr class="divider" />
+
+      <!-- Navigation -->
+      <nav class="sidebar-nav">
+        @for (group of groupedMenu; track $index) {
+          @if (group.section) {
+            <p class="section-label">{{ group.section }}</p>
+          }
+          @for (item of group.items; track item.route) {
+            <a
+              class="nav-link"
+              [routerLink]="item.route"
+              routerLinkActive="active"
+              (click)="onMobileNav()"
+            >
+              <mat-icon>{{ item.icon }}</mat-icon>
+              <span>{{ item.label }}</span>
+              @if (item.badge) {
+                <span class="badge">{{ item.badge }}</span>
+              }
+            </a>
+          }
+        }
+        @if (groupedMenu.length === 0) {
+          <a class="nav-link" routerLink="tableau-de-bord" routerLinkActive="active" (click)="onMobileNav()">
+            <mat-icon>dashboard</mat-icon>
+            <span>Tableau de bord</span>
+          </a>
+        }
+      </nav>
+
+      <!-- Bottom -->
+      <div class="sidebar-footer">
+        <hr class="divider" />
+        <button class="apps-btn" (click)="goToApps()">
+          <mat-icon>apps</mat-icon>
+          <span>Mes Applications</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ===== Main ===== -->
+    <div class="main-area">
+      <!-- Topbar -->
+      <header class="topbar">
+        <button class="topbar-btn" (click)="toggleSidebar()">
+          <mat-icon>menu</mat-icon>
+        </button>
+        <div class="topbar-brand">{{ appInfo.name }}</div>
+        <span class="flex-1"></span>
+        <button class="topbar-btn" (click)="goToApps()">
+          <mat-icon>apps</mat-icon>
+        </button>
+        <button class="user-btn" [matMenuTriggerFor]="userMenu">
+          <div class="user-avatar">
+            <mat-icon>person</mat-icon>
+          </div>
+          <span class="user-name">{{ currentUser()?.name }}</span>
+          <mat-icon>expand_more</mat-icon>
+        </button>
+        <mat-menu #userMenu="matMenu" xPosition="before">
+          <button mat-menu-item (click)="goToApps()">
+            <mat-icon>apps</mat-icon><span>Mes Applications</span>
+          </button>
+          <button mat-menu-item (click)="logout()">
+            <mat-icon>logout</mat-icon><span>Déconnexion</span>
+          </button>
+        </mat-menu>
+      </header>
+
+      <!-- Content -->
+      <main class="page-content">
+        <router-outlet />
+      </main>
+    </div>
+
+  </div>
+}
