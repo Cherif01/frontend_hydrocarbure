@@ -15,6 +15,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { ToastrService } from 'ngx-toastr';
 import { StationService } from '../../../../../_shared/services/station.service';
 import { Station, CreateStationPayload } from '../../../../../_shared/api/models';
+import { StationConfigDialogComponent } from '../dialogs/station-config-dialog.component';
 
 // ─── Dialog station ───────────────────────────────────────────────
 @Component({
@@ -245,6 +246,10 @@ export class StationFormDialogComponent {
                     <mat-icon>more_vert</mat-icon><span class="btn-action-label">Actions</span>
                   </button>
                   <mat-menu #stMenu="matMenu" xPosition="before">
+                    <button mat-menu-item (click)="openConfig(s)">
+                      <mat-icon style="color:#7c3aed">settings</mat-icon><span>Configurer</span>
+                    </button>
+                    <mat-divider></mat-divider>
                     <button mat-menu-item (click)="openEdit(s)">
                       <mat-icon class="mi-edit">edit</mat-icon><span>Modifier</span>
                     </button>
@@ -411,6 +416,13 @@ export class StationsPageComponent implements OnInit {
   openCreate(): void {
     this.dialog.open(StationFormDialogComponent, { width: '560px', maxWidth: '95vw', data: null })
       .afterClosed().subscribe(r => { if (r) this.load(); });
+  }
+
+  openConfig(station: Station): void {
+    this.dialog.open(StationConfigDialogComponent, {
+      width: '1150px', maxWidth: '99vw', maxHeight: '92vh',
+      data: station, panelClass: 'cfg-dialog-panel',
+    });
   }
 
   openEdit(station: Station): void {

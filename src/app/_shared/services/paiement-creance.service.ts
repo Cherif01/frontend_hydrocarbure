@@ -11,7 +11,7 @@ export class PaiementCreanceService {
   private readonly base = `${environment.apiUrl}/comptabilite/paiement-creances`;
 
   private unwrap<T>(obs: Observable<ApiResponse<T>>): Observable<T> {
-    return obs.pipe(map(res => { if (res.status === 0) throw new Error(res.message); return res.data as T; }));
+    return obs.pipe(map(res => { if (res.status === 0) throw Object.assign(new Error(res.message), { error: { message: res.message } }); return res.data as T; }));
   }
 
   list(): Observable<PaiementCreance[]> {
@@ -32,7 +32,7 @@ export class PaiementCreanceService {
 
   delete(id: number): Observable<void> {
     return this.http.delete<ApiResponse<void>>(`${this.base}/${id}`).pipe(
-      map(res => { if (res.status === 0) throw new Error(res.message); })
+      map(res => { if (res.status === 0) throw Object.assign(new Error(res.message), { error: { message: res.message } }); })
     );
   }
 }

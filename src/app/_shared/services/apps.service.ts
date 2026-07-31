@@ -34,7 +34,7 @@ export class AppsService {
       route: '/distribution',
       color: '#f57c00',
       requiredRoles: ['admin', 'super_admin', 'user'],
-      status: 'coming-soon',
+      status: 'active',
       moduleKey: 'distribution',
     },
     {

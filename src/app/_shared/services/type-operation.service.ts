@@ -11,11 +11,15 @@ export class TypeOperationService {
   private readonly base = `${environment.apiUrl}/comptabilite/type-operations`;
 
   private unwrap<T>(obs: Observable<ApiResponse<T>>): Observable<T> {
-    return obs.pipe(map(res => { if (res.status === 0) throw new Error(res.message); return res.data as T; }));
+    return obs.pipe(map(res => { if (res.status === 0) throw Object.assign(new Error(res.message), { error: { message: res.message } }); return res.data as T; }));
   }
 
   list(): Observable<TypeOperation[]> {
     return this.unwrap(this.http.get<ApiResponse<TypeOperation[]>>(this.base));
+  }
+
+  getOne(id: number): Observable<TypeOperation> {
+    return this.unwrap(this.http.get<ApiResponse<TypeOperation>>(`${this.base}/${id}`));
   }
 
   create(payload: { libelle: string; description?: string; nature: boolean; is_active?: boolean }): Observable<TypeOperation> {
@@ -28,7 +32,7 @@ export class TypeOperationService {
 
   delete(id: number): Observable<void> {
     return this.http.delete<ApiResponse<void>>(`${this.base}/${id}`).pipe(
-      map(res => { if (res.status === 0) throw new Error(res.message); })
+      map(res => { if (res.status === 0) throw Object.assign(new Error(res.message), { error: { message: res.message } }); })
     );
   }
 }

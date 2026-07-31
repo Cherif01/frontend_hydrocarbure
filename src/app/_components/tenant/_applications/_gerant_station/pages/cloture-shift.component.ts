@@ -9,11 +9,13 @@ import { MatInputModule }       from '@angular/material/input';
 import { MatTooltipModule }     from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ToastrService }        from 'ngx-toastr';
-import { forkJoin }             from 'rxjs';
+import { forkJoin, of }         from 'rxjs';
+import { catchError }           from 'rxjs/operators';
 import { AffectationPistoletService } from '../../../../../_shared/services/affectation-pistolet.service';
 import { PistoletService }           from '../../../../../_shared/services/pistolet.service';
 import { EmployeeService }           from '../../../../../_shared/services/employee.service';
 import { AffectationPistolet, Pistolet, Employee } from '../../../../../_shared/api/models';
+import { NumberSpacingDirective } from '../../../../../_shared/directives/number-spacing.directive';
 
 interface ClotureRow {
   aff:      AffectationPistolet;
@@ -30,11 +32,12 @@ interface ClotureRow {
     MatIconModule, MatButtonModule,
     MatFormFieldModule, MatInputModule, MatTooltipModule,
     MatProgressBarModule,
+    NumberSpacingDirective,
   ],
   template: `
 <div class="page">
 
-  <!-- ── En-tête ───────────────────────────────────────── -->
+  <!-- En-tête -->
   <div class="page-header">
     <div class="header-left">
       <div class="header-icon"><mat-icon>task_alt</mat-icon></div>
@@ -51,7 +54,7 @@ interface ClotureRow {
     }
   </div>
 
-  <!-- ── Chargement ───────────────────────────────────── -->
+  <!-- Chargement -->
   @if (loadingData()) {
     <div class="loading-card">
       <mat-progress-bar mode="indeterminate"></mat-progress-bar>
@@ -70,77 +73,109 @@ interface ClotureRow {
     </div>
   } @else {
 
-    <!-- ── Index de fermeture ─────────────────────────── -->
     <div class="section-card">
       <div class="section-title"><mat-icon>speed</mat-icon> Relevé de clôture par pistolet</div>
       <p class="section-hint">Saisissez l'index de fermeture, les litres retournés et le montant encaissé pour chaque affectation.</p>
 
       <div class="pistolets-list">
         @for (row of rows(); track row.aff.id) {
-          <div class="pist-row" [ngClass]="produitClass(row)">
+          <div class="pist-card" [ngClass]="produitClass(row)">
 
-            <div class="pist-meta">
-              <span class="pist-nom">{{ row.pistolet?.libelle ?? 'Pistolet #' + row.aff.pistolet_id }}</span>
-              <span class="pist-produit-badge">{{ row.pistolet?.hydrocarbure?.libelle ?? '—' }}</span>
-              <span class="pist-pompiste">{{ row.employee?.name ?? 'Emp. #' + row.aff.employee_id }}</span>
-            </div>
-
-            <div class="index-bloc locked">
-              <span class="idx-title">Index ouverture</span>
-              <div class="idx-val">
-                <mat-icon>lock</mat-icon>
-                {{ row.aff.index_ouverture | number:'1.1-1' }}
+            <!-- En-tête de la carte -->
+            <div class="pist-card-header">
+              <div class="pist-meta">
+                <span class="pist-nom">{{ row.pistolet?.libelle ?? 'Pistolet #' + row.aff.pistolet_id }}</span>
+                <span class="pist-produit-badge">{{ row.pistolet?.hydrocarbure?.libelle ?? '—' }}</span>
+              </div>
+              <div class="pist-employee">
+                <mat-icon>person</mat-icon>
+                {{ row.employee?.name ?? 'Emp. #' + row.aff.employee_id }}
               </div>
             </div>
 
-            <div class="index-bloc editable">
-              <span class="idx-title">Index fermeture</span>
-              <mat-form-field appearance="outline" class="idx-field">
-                <input matInput type="number" inputmode="decimal"
-                       [(ngModel)]="indexFermeture[row.aff.id]"
-                       [placeholder]="((row.aff.index_ouverture + 100) | number:'1.1-1') ?? ''" />
-              </mat-form-field>
-            </div>
+            <!-- Grille d'inputs responsive -->
+            <div class="inputs-grid">
 
-            <div class="index-bloc">
-              <span class="idx-title">Litres retournés</span>
-              <mat-form-field appearance="outline" class="idx-field">
-                <input matInput type="number" inputmode="decimal"
-                       [(ngModel)]="litreRetouner[row.aff.id]"
-                       placeholder="0" />
-              </mat-form-field>
-            </div>
-
-            <div class="calc-bloc" [class.has-val]="volume(row.aff) > 0">
-              <span class="calc-label">Volume</span>
-              <span class="calc-val">{{ volume(row.aff) | number:'1.0-0' }} L</span>
-            </div>
-
-            <div class="encaiss-bloc">
-              <span class="idx-title">Montant encaissé</span>
-              <mat-form-field appearance="outline" class="idx-field">
-                <input matInput type="number" inputmode="numeric"
-                       [(ngModel)]="montantRecu[row.aff.id]"
-                       placeholder="0" />
-                <span matSuffix>GNF</span>
-              </mat-form-field>
-            </div>
-
-            @if (row.prix > 0 && volume(row.aff) > 0) {
-              <div class="ecart-bloc" [class.warn]="ecart(row) !== 0">
-                <span class="calc-label">Écart</span>
-                <span class="calc-val ecart" [class.neg]="ecart(row) < 0" [class.pos]="ecart(row) > 0">
-                  {{ ecart(row) | number:'1.0-0' }} GNF
-                </span>
+              <!-- Index ouverture (lecture seule) -->
+              <div class="input-group">
+                <label class="input-label">Index ouverture</label>
+                <div class="idx-locked">
+                  <mat-icon>lock</mat-icon>
+                  {{ row.aff.index_ouverture | number:'1.1-1' }}
+                </div>
               </div>
-            }
 
+              <!-- Index fermeture -->
+              <div class="input-group">
+                <label class="input-label">Index fermeture *</label>
+                <mat-form-field appearance="outline" class="w-full">
+                  <input matInput [appNumberSpacing]="1"
+                         [(ngModel)]="indexFermeture[row.aff.id]"
+                         placeholder="ex : {{ fmtNum(row.aff.index_ouverture + 100, 1) }}" />
+                </mat-form-field>
+              </div>
+
+              <!-- Litres retournés -->
+              <div class="input-group">
+                <label class="input-label">Litres retournés</label>
+                <mat-form-field appearance="outline" class="w-full">
+                  <input matInput [appNumberSpacing]="1"
+                         [(ngModel)]="litreRetouner[row.aff.id]"
+                         placeholder="0" />
+                  <span matSuffix class="gnf-suffix">L</span>
+                </mat-form-field>
+              </div>
+
+              <!-- Volume calculé -->
+              <div class="input-group">
+                <label class="input-label">Volume calculé</label>
+                <div class="calc-box" [class.has-val]="volume(row.aff) > 0">
+                  <span class="calc-val">{{ fmtNum(volume(row.aff), 1) }} L</span>
+                  @if (litresCompteur(row.aff) > 0 && (litreRetouner[row.aff.id] ?? 0) > 0) {
+                    <span class="calc-formula">
+                      {{ fmtNum(litresCompteur(row.aff), 1) }} − {{ fmtNum(litreRetouner[row.aff.id] ?? 0, 1) }} retours
+                    </span>
+                  }
+                </div>
+              </div>
+
+              <!-- Montant encaissé -->
+              <div class="input-group">
+                <label class="input-label">Montant encaissé *</label>
+                <mat-form-field appearance="outline" class="w-full">
+                  <input matInput appNumberSpacing
+                         [(ngModel)]="montantRecu[row.aff.id]"
+                         placeholder="0" />
+                  <span matSuffix class="gnf-suffix">GNF</span>
+                </mat-form-field>
+              </div>
+
+              <!-- Écart calculé -->
+              @if (row.prix > 0 && volume(row.aff) > 0) {
+                <div class="input-group">
+                  <label class="input-label">Écart</label>
+                  <div class="ecart-box" [class.neg]="ecart(row) < 0" [class.pos]="ecart(row) > 0" [class.zero]="ecart(row) === 0">
+                    {{ ecart(row) > 0 ? '+' : '' }}{{ fmtNum(ecart(row), 0) }} GNF
+                  </div>
+                </div>
+              }
+
+              <!-- Commentaire pleine largeur -->
+              <div class="input-group span-full">
+                <label class="input-label">Commentaire</label>
+                <mat-form-field appearance="outline" class="w-full">
+                  <input matInput [(ngModel)]="commentaires[row.aff.id]"
+                         placeholder="Observation (facultatif)" />
+                </mat-form-field>
+              </div>
+
+            </div>
           </div>
         }
       </div>
     </div>
 
-    <!-- ── Soumettre ─────────────────────────────────── -->
+    <!-- Soumettre -->
     <div class="submit-zone">
       @if (erreur()) {
         <div class="erreur-msg"><mat-icon>error_outline</mat-icon>{{ erreur() }}</div>
@@ -159,7 +194,7 @@ interface ClotureRow {
 </div>
   `,
   styles: [`
-    .page { padding: 1.25rem; max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
+    .page { padding: 1.25rem; max-width: 900px; margin: 0 auto; display: flex; flex-direction: column; gap: 1rem; }
 
     .page-header {
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem;
@@ -198,47 +233,89 @@ interface ClotureRow {
     }
     .section-title {
       display: flex; align-items: center; gap: 7px;
-      font-size: .95rem; font-weight: 700; color: #1e293b; margin-bottom: .75rem;
+      font-size: .95rem; font-weight: 700; color: #1e293b; margin-bottom: .5rem;
       mat-icon { color: #388e3c; font-size: 20px; width: 20px; height: 20px; }
     }
     .section-hint { font-size: .8rem; color: #64748b; margin: 0 0 1rem; line-height: 1.5; }
 
-    .pistolets-list { display: flex; flex-direction: column; gap: .625rem; }
-    .pist-row {
-      display: grid;
-      grid-template-columns: 1.4fr 1fr 1fr 1fr .8fr 1fr;
-      align-items: center; gap: .625rem;
-      padding: .75rem 1rem; border-radius: 10px; border: 1.5px solid #e2e8f0; background: #f8fafc;
+    /* ── Cartes pistolet ─────────────────────────── */
+    .pistolets-list { display: flex; flex-direction: column; gap: 1rem; }
+
+    .pist-card {
+      border: 1.5px solid #e2e8f0; border-radius: 14px; background: #f8fafc; overflow: hidden;
       &.gasoil  { border-color: #bfdbfe; background: #eff6ff; }
       &.petrole { border-color: #fde68a; background: #fefce8; }
     }
-    .pist-meta { display: flex; flex-direction: column; gap: 3px; }
-    .pist-nom  { font-size: .82rem; font-weight: 700; color: #1e293b; }
+
+    .pist-card-header {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem;
+      padding: .875rem 1.25rem;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      background: rgba(255,255,255,.65);
+    }
+    .pist-meta { display: flex; align-items: center; gap: .625rem; flex-wrap: wrap; }
+    .pist-nom  { font-size: .9rem; font-weight: 700; color: #1e293b; }
     .pist-produit-badge {
-      display: inline-block; font-size: .68rem; font-weight: 700;
-      background: #388e3c22; color: #388e3c; border-radius: 100px; padding: 1px 8px; width: fit-content;
+      font-size: .7rem; font-weight: 700; background: #388e3c22; color: #388e3c;
+      border-radius: 100px; padding: 2px 10px;
     }
-    .pist-pompiste { font-size: .72rem; color: #64748b; }
-
-    .index-bloc { display: flex; flex-direction: column; gap: 3px; }
-    .idx-title  { font-size: .68rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: .04em; }
-    .idx-val    { font-size: .95rem; font-weight: 700; color: #475569; display: flex; align-items: center; gap: 4px;
-      mat-icon { font-size: 13px; width: 13px; height: 13px; color: #94a3b8; }
+    .pist-employee {
+      display: flex; align-items: center; gap: 4px;
+      font-size: .78rem; color: #64748b; font-weight: 500;
+      mat-icon { font-size: 15px; width: 15px; height: 15px; }
     }
-    .idx-field  { width: 100%; }
 
-    .calc-bloc { display: flex; flex-direction: column; gap: 2px; opacity: .4; transition: opacity .2s;
-      &.has-val { opacity: 1; }
+    /* ── Grille d'inputs ─────────────────────────── */
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: .5rem 1rem;
+      padding: 1rem 1.25rem 1.25rem;
     }
-    .calc-label { font-size: .68rem; font-weight: 600; color: #94a3b8; text-transform: uppercase; }
-    .calc-val   { font-size: .9rem; font-weight: 700; color: #0f172a; }
+    @media (max-width: 768px) { .inputs-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 480px) { .inputs-grid { grid-template-columns: 1fr; } }
 
-    .encaiss-bloc { display: flex; flex-direction: column; gap: 3px; }
-    .ecart-bloc { display: flex; flex-direction: column; gap: 2px; }
-    .calc-val.ecart { color: #64748b; }
-    .calc-val.ecart.neg { color: #dc2626; }
-    .calc-val.ecart.pos { color: #16a34a; }
+    .input-group  { display: flex; flex-direction: column; gap: 3px; }
+    .span-full    { grid-column: 1 / -1; }
+    .input-label  { font-size: .68rem; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: .05em; }
+    .w-full       { width: 100%; }
+    .gnf-suffix   { font-size: .75rem; color: #64748b; }
 
+    .idx-locked {
+      display: flex; align-items: center; gap: 6px;
+      min-height: 56px; padding: 0 12px;
+      background: #f1f5f9; border-radius: 8px; border: 1.5px solid #e2e8f0;
+      font-size: .95rem; font-weight: 700; color: #475569;
+      mat-icon { font-size: 14px; width: 14px; height: 14px; color: #94a3b8; }
+    }
+
+    .calc-box {
+      display: flex; flex-direction: column; justify-content: center; gap: 2px;
+      min-height: 56px; padding: 6px 12px;
+      background: #f1f5f9; border-radius: 8px; border: 1.5px solid #e2e8f0;
+      transition: all .2s;
+      &.has-val { background: #e8f5e9; border-color: #bbf7d0; }
+    }
+    .calc-val {
+      font-size: 1rem; font-weight: 700; color: #94a3b8;
+      .has-val & { color: #15803d; }
+    }
+    .calc-formula {
+      font-size: .67rem; color: #64748b; font-style: italic;
+      .has-val & { color: #4ade80; }
+    }
+
+    .ecart-box {
+      display: flex; align-items: center;
+      min-height: 56px; padding: 0 12px;
+      background: #f8fafc; border-radius: 8px; border: 1.5px solid #e2e8f0;
+      font-size: 1rem; font-weight: 700; color: #94a3b8;
+      &.neg  { background: #fee2e2; border-color: #fecaca; color: #dc2626; }
+      &.pos  { background: #dcfce7; border-color: #bbf7d0; color: #16a34a; }
+      &.zero { background: #f1f5f9; border-color: #e2e8f0; color: #64748b; }
+    }
+
+    /* ── Soumission ──────────────────────────────── */
     .submit-zone { padding: .5rem 0 1.5rem; display: flex; flex-direction: column; gap: .75rem; }
     .erreur-msg {
       display: flex; align-items: center; gap: 6px;
@@ -254,16 +331,11 @@ interface ClotureRow {
       &:disabled { opacity: .55; }
     }
 
-    @media (max-width: 900px) {
-      .pist-row { grid-template-columns: 1fr 1fr 1fr; }
-      .pist-meta { grid-column: 1 / -1; }
-    }
     @media (max-width: 600px) {
-      .pist-row { grid-template-columns: 1fr 1fr; }
       .page { padding: .75rem; }
-    }
-    @media (max-width: 400px) {
-      .pist-row { grid-template-columns: 1fr; }
+      .page-title { font-size: 1.1rem; }
+      .pist-card-header { padding: .75rem 1rem; }
+      .inputs-grid { padding: .75rem 1rem 1rem; }
     }
   `],
 })
@@ -287,8 +359,9 @@ export class ClotureShiftComponent implements OnInit {
   erreur      = signal('');
 
   indexFermeture: Record<number, number | null> = {};
-  litreRetouner:  Record<number, number>        = {};
+  litreRetouner:  Record<number, number | null> = {};
   montantRecu:    Record<number, number | null> = {};
+  commentaires:   Record<number, string>        = {};
 
   readonly rows = computed<ClotureRow[]>(() =>
     this._affectations()
@@ -308,8 +381,8 @@ export class ClotureShiftComponent implements OnInit {
     this.errorData.set('');
     forkJoin({
       affectations: this.affectationSvc.list(),
-      pistolets:    this.pistoletSvc.list(),
-      employees:    this.employeeSvc.list(),
+      pistolets:    this.pistoletSvc.list().pipe(catchError(() => of([] as Pistolet[]))),
+      employees:    this.employeeSvc.list().pipe(catchError(() => of([] as Employee[]))),
     }).subscribe({
       next: ({ affectations, pistolets, employees }) => {
         this._affectations.set(affectations);
@@ -317,13 +390,14 @@ export class ClotureShiftComponent implements OnInit {
         this._employees.set(employees);
         affectations.filter(a => a.is_active).forEach(a => {
           this.indexFermeture[a.id] = null;
-          this.litreRetouner[a.id]  = 0;
+          this.litreRetouner[a.id]  = null;
           this.montantRecu[a.id]    = null;
+          this.commentaires[a.id]   = '';
         });
         this.loadingData.set(false);
       },
-      error: (err: Error) => {
-        this.errorData.set(err.message ?? 'Erreur de chargement');
+      error: (err: any) => {
+        this.errorData.set(err?.error?.message || 'Erreur de connexion au serveur. Veuillez réessayer.');
         this.loadingData.set(false);
       },
     });
@@ -336,16 +410,32 @@ export class ClotureShiftComponent implements OnInit {
     return '';
   }
 
-  volume(aff: AffectationPistolet): number {
+  /** Litres bruts du compteur (fermeture − ouverture) */
+  litresCompteur(aff: AffectationPistolet): number {
     const f = this.indexFermeture[aff.id];
     if (!f) return 0;
     return Math.max(0, f - aff.index_ouverture);
   }
 
+  /** Volume réellement vendu = litres compteur − retours */
+  volume(aff: AffectationPistolet): number {
+    const retour = this.litreRetouner[aff.id] ?? 0;
+    return Math.max(0, this.litresCompteur(aff) - retour);
+  }
+
+  /** Montant attendu basé sur le volume calculé */
+  montantAttendu(row: ClotureRow): number {
+    return Math.round(this.volume(row.aff) * row.prix);
+  }
+
+  /** Écart = reçu − attendu (positif = excédent, négatif = manque) */
   ecart(row: ClotureRow): number {
-    const attendu = Math.round(this.volume(row.aff) * row.prix);
-    const recu    = this.montantRecu[row.aff.id] ?? 0;
-    return attendu - recu;
+    const recu = this.montantRecu[row.aff.id] ?? 0;
+    return recu - this.montantAttendu(row);
+  }
+
+  fmtNum(n: number, dec = 0): string {
+    return n.toLocaleString('fr-FR', { minimumFractionDigits: 0, maximumFractionDigits: dec });
   }
 
   soumettre(): void {
@@ -376,6 +466,7 @@ export class ClotureShiftComponent implements OnInit {
         index_fermeture: +this.indexFermeture[row.aff.id]!,
         litre_retouner:  +( this.litreRetouner[row.aff.id] ?? 0 ),
         montant_recu:    +this.montantRecu[row.aff.id]!,
+        commentaire:     this.commentaires[row.aff.id] || undefined,
       }))
     ).subscribe({
       next: () => {
@@ -386,9 +477,9 @@ export class ClotureShiftComponent implements OnInit {
         );
         this.router.navigate(['../tableau-de-bord'], { relativeTo: this.route });
       },
-      error: (err: Error) => {
+      error: (err: any) => {
         this.loading.set(false);
-        this.erreur.set(err.message ?? 'Erreur lors de la clôture.');
+        this.erreur.set(err?.error?.message || err?.message || 'Erreur lors de la clôture.');
       },
     });
   }

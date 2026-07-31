@@ -6,7 +6,7 @@
     (loaded)="onLoaded()"
   ></app-loader>
 } @else {
-  <div class="shell-wrapper" [class.sidebar-hidden]="sidebarCollapsed()">
+  <div class="shell-wrapper" [class.sidebar-hidden]="sidebarCollapsed()" [class.icon-only]="desktopIconOnly()" [style]="'--app-color:' + appInfo.color">
 
     <!-- Mobile overlay -->
     @if (!sidebarCollapsed()) {
@@ -21,11 +21,14 @@
           <mat-icon>local_gas_station</mat-icon>
         </div>
         <div class="brand-text">
-          <span class="brand-name">HydroGest</span>
+          <span class="brand-name">MDF</span>
           <span class="brand-sub">{{ appInfo.name }}</span>
         </div>
         <button mat-icon-button class="close-btn" (click)="toggleSidebar()">
           <mat-icon>close</mat-icon>
+        </button>
+        <button class="collapse-btn" (click)="toggleDesktopMode()">
+          <mat-icon>{{ desktopIconOnly() ? 'chevron_right' : 'chevron_left' }}</mat-icon>
         </button>
       </div>
 
@@ -43,6 +46,8 @@
               [routerLink]="item.route"
               routerLinkActive="active"
               (click)="onMobileNav()"
+              [matTooltip]="desktopIconOnly() ? item.label : ''"
+              matTooltipPosition="right"
             >
               <mat-icon>{{ item.icon }}</mat-icon>
               <span>{{ item.label }}</span>
@@ -77,6 +82,9 @@
         <button class="topbar-btn" (click)="toggleSidebar()">
           <mat-icon>menu</mat-icon>
         </button>
+        <div class="topbar-brand-pill" [style.background]="appInfo.color + '18'" [style.color]="appInfo.color">
+          <mat-icon>{{ appInfo.icon }}</mat-icon>
+        </div>
         <div class="topbar-brand">{{ appInfo.name }}</div>
         <span class="flex-1"></span>
         <button class="topbar-btn" (click)="goToApps()">
@@ -103,6 +111,19 @@
       <main class="page-content">
         <router-outlet />
       </main>
+      <!-- Bottom nav (mobile) -->
+      <nav class="bottom-nav">
+        @for (item of bottomNavItems(); track item.route) {
+          <a class="bottom-nav-item" [routerLink]="item.route" routerLinkActive="active" (click)="onMobileNav()">
+            <mat-icon>{{ item.icon }}</mat-icon>
+            <span>{{ item.label }}</span>
+          </a>
+        }
+        <button class="bottom-nav-item" (click)="toggleSidebar()">
+          <mat-icon>menu</mat-icon>
+          <span>Menu</span>
+        </button>
+      </nav>
     </div>
 
   </div>

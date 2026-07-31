@@ -6,11 +6,13 @@ import { environment } from '../../../environments/environment';
 import { ApiResponse, AffectationCiterne } from '../api/models';
 
 export interface CreateAffectationCiternePayload {
+  station_id: number;
   employee_id: number;
   citerne_id: number;
   date_affectation: string;
   ville_depart?: string;
   ville_destination?: string;
+  date_retour_prevu?: string;
   status: string;
 }
 
@@ -20,7 +22,7 @@ export class AffectationCiterneService {
   private readonly base = `${environment.apiUrl}/transport/affectation-citernes`;
 
   private unwrap<T>(obs: Observable<ApiResponse<T>>): Observable<T> {
-    return obs.pipe(map(res => { if (res.status === 0) throw new Error(res.message); return res.data as T; }));
+    return obs.pipe(map(res => { if (res.status === 0) throw Object.assign(new Error(res.message), { error: { message: res.message } }); return res.data as T; }));
   }
 
   list(): Observable<AffectationCiterne[]> {
@@ -41,7 +43,7 @@ export class AffectationCiterneService {
 
   delete(id: number): Observable<void> {
     return this.http.delete<ApiResponse<void>>(`${this.base}/${id}`).pipe(
-      map(res => { if (res.status === 0) throw new Error(res.message); })
+      map(res => { if (res.status === 0) throw Object.assign(new Error(res.message), { error: { message: res.message } }); })
     );
   }
 }

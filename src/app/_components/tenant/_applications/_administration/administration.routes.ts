@@ -1,7 +1,6 @@
 import { Routes } from '@angular/router';
 import { AdminShellComponent } from '../../../../_shared/layouts/admin-shell/admin-shell.component';
 import { TENANT_MENU, APP_INFO, MenuItem, REQUIRE_AUTH_CODE } from '../../../../_shared/layouts/admin-shell/admin-menu.token';
-import { AppListPageComponent, ListPageData } from '../../../../_shared/components/app-list-page/app-list-page.component';
 import { DashboardPageComponent, DashboardPageData } from '../../../../_shared/components/dashboard-page/dashboard-page.component';
 
 // ─── Pages dynamiques (données API réelles) ───────────────────────
@@ -9,19 +8,49 @@ import { UsersPageComponent }       from './pages/users-page.component';
 import { StationsPageComponent }    from './pages/stations-page.component';
 import { ModulesPageComponent }     from './pages/modules-page.component';
 import { UserModulesPageComponent } from './pages/user-modules-page.component';
-import { AffectationsPageComponent } from './pages/affectations-page.component';
+import { AffectationsPageComponent }   from './pages/affectations-page.component';
+import { HydrocarburesPageComponent }  from './pages/hydrocarbures-page.component';
+import { RhPostsPageComponent }        from './pages/rh-posts-page.component';
+import { CiternesPageComponent }             from './pages/citernes-page.component';
+import { AffectationCiternesPageComponent }  from './pages/affectation-citernes-page.component';
+import { ParametresPageComponent }           from './pages/parametres-page.component';
+import { EmployeesAdminPageComponent }       from './pages/employees-admin-page.component';
+import { CaissesAdminPageComponent }         from './pages/caisses-admin-page.component';
+import { ComptesAdminPageComponent }         from './pages/comptes-admin-page.component';
+import { VersementsAdminPageComponent }      from './pages/versements-admin-page.component';
 
 // ─── Menu ─────────────────────────────────────────────────────────
 const MENU: MenuItem[] = [
-  { section: 'Vue générale', label: 'Tableau de bord',       icon: 'dashboard',           route: 'tableau-de-bord' },
-  { section: 'Utilisateurs', label: 'Utilisateurs',           icon: 'group',               route: 'utilisateurs' },
-  { section: 'Modules',      label: 'Modules système',        icon: 'extension',           route: 'modules' },
-  {                           label: 'Affectations modules',  icon: 'assignment_ind',      route: 'affectations-modules' },
-  { section: 'Stations',     label: 'Stations',               icon: 'local_gas_station',   route: 'stations' },
-  {                           label: 'Affectations stations', icon: 'place',               route: 'affectations-stations' },
-  { section: 'Système',      label: 'Paramètres',             icon: 'settings',            route: 'parametres' },
-  {                           label: "Journal d'audit",       icon: 'history',             route: 'journal' },
-  {                           label: 'Notifications',         icon: 'notifications',       route: 'notifications' },
+  // ── Vue générale ──
+  { section: 'Général',        label: 'Tableau de bord',    icon: 'dashboard',           route: 'tableau-de-bord'       },
+
+  // ── Utilisateurs & accès ──
+  { section: 'Accès',          label: 'Utilisateurs',        icon: 'group',               route: 'utilisateurs'          },
+  {                             label: 'Modules',             icon: 'extension',           route: 'modules'               },
+  {                             label: 'Accès modules',       icon: 'assignment_ind',      route: 'affectations-modules'  },
+
+  // ── Stations ──
+  { section: 'Stations',       label: 'Stations',            icon: 'local_gas_station',   route: 'stations'              },
+  {                             label: 'Accès stations',      icon: 'place',               route: 'affectations-stations' },
+
+  // ── Référentiels ──
+  { section: 'Référentiels',   label: 'Hydrocarbures',       icon: 'local_gas_station',   route: 'hydrocarbures'         },
+
+  // ── RH ──
+  { section: 'RH',             label: 'Employés',            icon: 'badge',               route: 'employes'              },
+  {                             label: 'Postes',              icon: 'work',                route: 'postes-rh'             },
+
+  // ── Transport ──
+  { section: 'Transport',      label: 'Citernes',            icon: 'local_shipping',      route: 'citernes'              },
+  {                             label: 'Affectations',        icon: 'assignment_ind',      route: 'affectations-citernes' },
+
+  // ── Comptabilité ──
+  { section: 'Comptabilité',   label: 'Caisses',             icon: 'point_of_sale',       route: 'caisses'               },
+  {                             label: 'Comptes entreprise',  icon: 'account_balance',     route: 'comptes'               },
+  {                             label: 'Versements',          icon: 'account_balance_wallet', route: 'versements'         },
+
+  // ── Système ──
+  { section: 'Système',        label: 'Paramètres',          icon: 'settings',            route: 'parametres'            },
 ];
 
 // ─── Tableau de bord (statique, pas d'API dédiée) ─────────────────
@@ -67,59 +96,6 @@ const ADMIN_DASH: DashboardPageData = {
   },
 };
 
-// ─── Pages système (données statiques — pas d'API) ─────────────────
-const PARAMETRES_DATA: ListPageData = {
-  title: 'Paramètres système', icon: 'settings', color: '#64748b',
-  stats: [
-    { label: 'Paramètres', value: '—', icon: 'settings',  color: '#64748b' },
-    { label: 'Catégories', value: '—', icon: 'category',  color: '#3b82f6' },
-  ],
-  actions: [{ label: 'Modifier', icon: 'edit', primary: true }],
-  columns: [
-    { key: 'parametre',   header: 'Paramètre' },
-    { key: 'valeur',      header: 'Valeur' },
-    { key: 'description', header: 'Description' },
-    { key: 'categorie',   header: 'Catégorie', type: 'badge' as const },
-  ],
-  rows: [
-    { parametre: 'Devise principale',  valeur: 'GNF',           description: 'Monnaie locale',       categorie: 'Comptabilité' },
-    { parametre: 'Fuseau horaire',     valeur: 'Africa/Conakry', description: 'GMT+0',               categorie: 'Système' },
-    { parametre: 'Format date',        valeur: 'DD/MM/YYYY',    description: 'Format d\'affichage',  categorie: 'Système' },
-  ],
-};
-
-const JOURNAL_DATA: ListPageData = {
-  title: "Journal d'audit", icon: 'history', color: '#475569',
-  stats: [
-    { label: 'Événements', value: '—', icon: 'history', color: '#475569' },
-    { label: 'Erreurs',    value: '—', icon: 'warning', color: '#ef4444' },
-  ],
-  actions: [{ label: 'Exporter', icon: 'download', primary: true }],
-  columns: [
-    { key: 'horodatage',  header: 'Horodatage',   type: 'date' as const },
-    { key: 'utilisateur', header: 'Utilisateur' },
-    { key: 'action',      header: 'Action' },
-    { key: 'module',      header: 'Module',        type: 'badge' as const },
-    { key: 'resultat',    header: 'Résultat',      type: 'status' as const },
-  ],
-  rows: [],
-};
-
-const NOTIFICATIONS_DATA: ListPageData = {
-  title: 'Notifications système', icon: 'notifications', color: '#f59e0b',
-  stats: [
-    { label: 'Envoyées', value: '—', icon: 'send',  color: '#f59e0b' },
-    { label: 'Non lues', value: '—', icon: 'email', color: '#ef4444' },
-  ],
-  actions: [{ label: 'Nouvelle', icon: 'add_alert', primary: true }],
-  columns: [
-    { key: 'message',   header: 'Message' },
-    { key: 'type',      header: 'Type',     type: 'badge' as const },
-    { key: 'envoyeeLe', header: 'Envoyée le', type: 'date' as const },
-    { key: 'statut',    header: 'Statut',   type: 'status' as const },
-  ],
-  rows: [],
-};
 
 // ─── Routes ───────────────────────────────────────────────────────
 export const administrationRoutes: Routes = [
@@ -139,9 +115,15 @@ export const administrationRoutes: Routes = [
       { path: 'affectations-modules',  component: UserModulesPageComponent,   title: 'Affectations modules' },
       { path: 'stations',              component: StationsPageComponent,      title: 'Stations' },
       { path: 'affectations-stations', component: AffectationsPageComponent,  title: 'Affectations stations' },
-      { path: 'parametres',            component: AppListPageComponent,       title: 'Paramètres',        data: PARAMETRES_DATA },
-      { path: 'journal',               component: AppListPageComponent,       title: "Journal d'audit",   data: JOURNAL_DATA },
-      { path: 'notifications',         component: AppListPageComponent,       title: 'Notifications',     data: NOTIFICATIONS_DATA },
+      { path: 'hydrocarbures',         component: HydrocarburesPageComponent, title: 'Hydrocarbures' },
+      { path: 'employes',              component: EmployeesAdminPageComponent,       title: 'Employés' },
+      { path: 'postes-rh',             component: RhPostsPageComponent,              title: 'Postes RH' },
+      { path: 'citernes',              component: CiternesPageComponent,             title: 'Citernes' },
+      { path: 'affectations-citernes', component: AffectationCiternesPageComponent,  title: 'Affectations citernes' },
+      { path: 'caisses',               component: CaissesAdminPageComponent,         title: 'Caisses' },
+      { path: 'comptes',               component: ComptesAdminPageComponent,         title: 'Comptes entreprise' },
+      { path: 'versements',            component: VersementsAdminPageComponent,      title: 'Versements & Transferts' },
+      { path: 'parametres',            component: ParametresPageComponent,           title: 'Paramètres' },
       { path: '**',                    redirectTo: 'tableau-de-bord' },
     ],
   },

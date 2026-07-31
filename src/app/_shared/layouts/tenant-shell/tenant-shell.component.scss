@@ -1,20 +1,47 @@
-// === TOKENS ===
-$sidebar-w   : 256px;
-$topbar-h    : 58px;
-$blue-dark   : #1a237e;
-$blue-mid    : #1565c0;
-$blue-light  : #0ea5e9;
-$text-inv    : rgba(255, 255, 255, 0.75);
-$active-bg   : rgba(255, 255, 255, 0.12);
-$active-text : #fff;
-$trans       : 0.25s ease;
+// ═══════════════════════════════════════════════════════════════════════════
+//  HydroGest — Shell Layout   ·   Palette Brun & Blanc
+// ═══════════════════════════════════════════════════════════════════════════
 
-// === LAYOUT ===
+// ── Palette ────────────────────────────────────────────────────────────────
+$sidebar-w  : 268px;
+$topbar-h   : 64px;
+
+// Sidebar — brun profond (espresso → acajou)
+$s-900 : #100704;
+$s-800 : #1c0d07;
+$s-700 : #2b1509;
+$s-600 : #3d1f0e;
+$s-500 : #532b14;
+
+// Accent — ambre doré
+$amber : #c8791b;
+$gold  : #e5a435;
+$gold-lt: #f7c96a;
+
+// Texte sidebar
+$txt-dim    : rgba(255, 255, 255, .55);
+$txt-mid    : rgba(255, 255, 255, .75);
+$txt-bright : #ffffff;
+
+// Contenu (clair, chaud)
+$bg-shell   : #f5ede4;
+$bg-page    : #fdf8f3;
+$card-bg    : #ffffff;
+$border     : #e8d3c3;
+$text-main  : #2b1509;
+$text-sub   : #7c5a45;
+
+$trans : .22s cubic-bezier(.4, 0, .2, 1);
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  LAYOUT RACINE
+// ═══════════════════════════════════════════════════════════════════════════
 .shell-wrapper {
   display: flex;
   height: 100vh;
   overflow: hidden;
-  background: #f0f4f8;
+  background: $bg-shell;
   position: relative;
 }
 
@@ -22,22 +49,49 @@ $trans       : 0.25s ease;
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(16, 7, 4, .6);
+  backdrop-filter: blur(3px);
   z-index: 49;
   @media (max-width: 767px) { display: block; }
 }
 
-// === SIDEBAR ===
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  SIDEBAR
+// ═══════════════════════════════════════════════════════════════════════════
 .sidebar {
   width: $sidebar-w;
   min-width: $sidebar-w;
-  background: linear-gradient(180deg, $blue-dark 0%, $blue-mid 100%);
+  background:
+    linear-gradient(175deg,
+      $s-900 0%,
+      $s-800 35%,
+      $s-700 70%,
+      #241108 100%);
   display: flex;
   flex-direction: column;
   z-index: 50;
-  box-shadow: 4px 0 20px rgba(26, 35, 126, 0.25);
+  box-shadow: 6px 0 40px rgba(16, 7, 4, .55);
   transition: transform $trans;
   overflow: hidden;
+  position: relative;
+
+  // Lueur ambrée douce en haut
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 200px;
+    background: radial-gradient(
+      ellipse 140% 80% at 50% -10%,
+      rgba(200, 121, 27, .14) 0%,
+      transparent 70%
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  > * { position: relative; z-index: 1; }
 
   @media (max-width: 767px) {
     position: fixed;
@@ -55,26 +109,33 @@ $trans       : 0.25s ease;
   }
 }
 
-// Brand
+// ── Brand ──────────────────────────────────────────────────────────────────
 .sidebar-brand {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0 0.875rem;
+  gap: .875rem;
+  padding: 0 1rem;
   height: $topbar-h;
+  border-bottom: 1px solid rgba(255, 255, 255, .06);
 
   .brand-logo {
-    width: 36px;
-    height: 36px;
-    background: rgba(255, 255, 255, 0.15);
-    border-radius: 10px;
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, $amber 0%, $gold 55%, $gold-lt 100%);
+    border-radius: 13px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow:
+      0 4px 16px rgba(200, 121, 27, .45),
+      0 1px 3px rgba(0, 0, 0, .3);
 
-    mat-icon { font-size: 1.15rem; width: 1.15rem; height: 1.15rem; color: #fff; }
+    mat-icon {
+      font-size: 1.2rem; width: 1.2rem; height: 1.2rem;
+      color: #fff;
+      filter: drop-shadow(0 1px 2px rgba(0,0,0,.3));
+    }
   }
 
   .brand-text {
@@ -85,135 +146,169 @@ $trans       : 0.25s ease;
     overflow: hidden;
 
     .brand-name {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: #fff;
+      font-size: .94rem;
+      font-weight: 800;
+      color: $txt-bright;
       white-space: nowrap;
-      letter-spacing: 0.5px;
+      letter-spacing: .2px;
     }
 
     .brand-sub {
-      font-size: 0.68rem;
-      color: rgba(255, 255, 255, 0.5);
+      font-size: .66rem;
+      color: $amber;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      font-weight: 600;
+      letter-spacing: .5px;
+      text-transform: uppercase;
     }
   }
 
   .close-btn {
-    color: rgba(255, 255, 255, 0.45) !important;
+    color: $txt-dim !important;
     flex-shrink: 0;
-    &:hover { color: #fff !important; }
+    &:hover { color: $txt-bright !important; }
   }
 }
 
 .divider {
   border: none;
-  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  border-top: 1px solid rgba(255, 255, 255, .06);
   margin: 0;
 }
 
-// Nav
+// ── Navigation ─────────────────────────────────────────────────────────────
 .sidebar-nav {
   flex: 1;
   overflow-y: auto;
-  padding: 0.625rem 0.625rem;
+  padding: .75rem .625rem;
 
   &::-webkit-scrollbar { width: 3px; }
   &::-webkit-scrollbar-thumb {
-    background: rgba(255, 255, 255, 0.2);
+    background: rgba(255, 255, 255, .1);
     border-radius: 2px;
   }
 
   .section-label {
-    font-size: 0.62rem;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    font-size: .58rem;
     font-weight: 700;
-    letter-spacing: 1.2px;
+    letter-spacing: 1.5px;
     text-transform: uppercase;
-    color: rgba(255, 255, 255, 0.3);
-    padding: 1rem 0.875rem 0.375rem;
+    color: rgba(255, 255, 255, .25);
+    padding: 1.1rem .875rem .4rem;
     margin: 0;
 
-    &:first-child { padding-top: 0.25rem; }
+    &::before {
+      content: '';
+      width: 4px;
+      height: 4px;
+      background: $amber;
+      border-radius: 50%;
+      opacity: .7;
+      flex-shrink: 0;
+    }
+
+    &:first-child { padding-top: .35rem; }
   }
 
   .nav-link {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.6rem 0.875rem;
-    border-radius: 10px;
+    gap: .75rem;
+    padding: .625rem .875rem;
+    border-radius: 11px;
     margin-bottom: 2px;
-    color: $text-inv;
+    color: $txt-mid;
     text-decoration: none;
-    font-size: 0.85rem;
+    font-size: .845rem;
     font-weight: 500;
-    transition: background $trans, color $trans;
+    transition: background $trans, color $trans, box-shadow $trans;
     cursor: pointer;
     white-space: nowrap;
+    position: relative;
 
     mat-icon {
       font-size: 1.1rem;
       width: 1.1rem;
       height: 1.1rem;
-      color: rgba(255, 255, 255, 0.5);
-      transition: color $trans;
+      color: rgba(255, 255, 255, .38);
+      transition: color $trans, transform $trans;
       flex-shrink: 0;
     }
 
     .badge {
       margin-left: auto;
-      background: $blue-light;
+      background: $amber;
       color: #fff;
-      font-size: 0.62rem;
+      font-size: .6rem;
       font-weight: 700;
-      padding: 1px 6px;
-      border-radius: 8px;
+      padding: 2px 7px;
+      border-radius: 100px;
+      box-shadow: 0 2px 6px rgba(200,121,27,.45);
     }
 
     &:hover {
-      background: rgba(255, 255, 255, 0.1);
-      color: #fff;
-      mat-icon { color: #fff; }
+      background: rgba(255, 255, 255, .07);
+      color: $txt-bright;
+      mat-icon { color: rgba(255, 255, 255, .75); transform: translateX(1px); }
     }
 
     &.active {
-      background: rgba(255, 255, 255, 0.18);
-      color: #fff;
+      background: linear-gradient(
+        90deg,
+        rgba(200, 121, 27, .28) 0%,
+        rgba(200, 121, 27, .08) 100%
+      );
+      color: $txt-bright;
       font-weight: 600;
-      mat-icon { color: #fff; }
-      box-shadow: inset 3px 0 0 $blue-light;
+      box-shadow: inset 3.5px 0 0 $amber;
+
+      mat-icon {
+        color: $gold;
+        transform: none;
+      }
     }
   }
 }
 
-// Footer
+// ── Pied sidebar ───────────────────────────────────────────────────────────
 .sidebar-footer {
-  padding: 0.5rem 0.625rem 0.875rem;
+  padding: .5rem .625rem .875rem;
 
   .apps-btn {
     width: 100%;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.625rem 0.875rem;
-    margin-top: 0.5rem;
-    border: none;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.08);
-    color: rgba(255, 255, 255, 0.6);
+    gap: .75rem;
+    padding: .625rem .875rem;
+    margin-top: .5rem;
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 11px;
+    background: rgba(255, 255, 255, .04);
+    color: rgba(255, 255, 255, .5);
     cursor: pointer;
-    font-size: 0.82rem;
+    font-size: .8rem;
     font-family: 'Roboto', sans-serif;
     transition: all $trans;
 
     mat-icon { font-size: 1rem; width: 1rem; height: 1rem; flex-shrink: 0; }
-    &:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
+
+    &:hover {
+      background: rgba(200, 121, 27, .18);
+      border-color: rgba(200, 121, 27, .45);
+      color: $txt-bright;
+    }
   }
 }
 
-// === MAIN ===
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  ZONE PRINCIPALE
+// ═══════════════════════════════════════════════════════════════════════════
 .main-area {
   flex: 1;
   display: flex;
@@ -222,41 +317,42 @@ $trans       : 0.25s ease;
   min-width: 0;
 }
 
-// Topbar
+// ── Topbar ─────────────────────────────────────────────────────────────────
 .topbar {
   height: $topbar-h;
   min-height: $topbar-h;
-  background: #fff;
+  background: $card-bg;
   display: flex;
   align-items: center;
-  padding: 0 1rem;
-  gap: 0.5rem;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  padding: 0 1.25rem;
+  gap: .625rem;
+  border-bottom: 1.5px solid $border;
+  box-shadow: 0 2px 16px rgba(44, 21, 9, .07);
   z-index: 40;
 
   .topbar-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    width: 38px;
+    height: 38px;
     border: none;
-    border-radius: 8px;
+    border-radius: 10px;
     background: transparent;
-    color: #64748b;
+    color: $text-sub;
     cursor: pointer;
     transition: all $trans;
     flex-shrink: 0;
 
     mat-icon { font-size: 1.2rem; width: 1.2rem; height: 1.2rem; }
-    &:hover { background: #f1f5f9; color: $blue-dark; }
+    &:hover { background: #f5ede4; color: $text-main; }
   }
 
   .topbar-brand {
-    font-size: 0.95rem;
+    font-size: .93rem;
     font-weight: 700;
-    color: $blue-dark;
-    padding-left: 0.25rem;
+    color: $text-main;
+    padding-left: .25rem;
     @media (max-width: 480px) { display: none; }
   }
 
@@ -265,43 +361,261 @@ $trans       : 0.25s ease;
   .user-btn {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.375rem 0.625rem;
-    border: none;
-    border-radius: 8px;
-    background: #f1f5f9;
+    gap: .5rem;
+    padding: .375rem .75rem;
+    border: 1.5px solid $border;
+    border-radius: 10px;
+    background: $card-bg;
     cursor: pointer;
     font-family: 'Roboto', sans-serif;
     transition: all $trans;
 
     .user-avatar {
-      width: 28px;
-      height: 28px;
-      background: $blue-dark;
+      width: 30px;
+      height: 30px;
+      background: linear-gradient(135deg, $amber, $gold);
       border-radius: 50%;
       display: flex;
       align-items: center;
       justify-content: center;
-      mat-icon { font-size: 0.95rem; width: 0.95rem; height: 0.95rem; color: #fff; }
+      box-shadow: 0 2px 8px rgba(200,121,27,.35);
+
+      mat-icon {
+        font-size: .95rem; width: .95rem; height: .95rem;
+        color: #fff;
+      }
     }
 
     .user-name {
-      font-size: 0.82rem;
+      font-size: .82rem;
       font-weight: 600;
-      color: #334155;
+      color: $text-main;
       @media (max-width: 480px) { display: none; }
     }
 
-    mat-icon { font-size: 1rem; width: 1rem; height: 1rem; color: #94a3b8; }
-    &:hover { background: #e2e8f0; }
+    mat-icon { font-size: 1rem; width: 1rem; height: 1rem; color: #b8937f; }
+
+    &:hover {
+      border-color: $amber;
+      background: #fdf5ec;
+    }
   }
 }
 
-// Content
+// ── Contenu ────────────────────────────────────────────────────────────────
 .page-content {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
+  background: $bg-page;
   padding: 1.5rem;
-  @media (max-width: 767px) { padding: 1rem; }
+  @media (max-width: 767px) { padding: 1rem; padding-bottom: 80px; }
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  SIDEBAR ICÔNES SEULES (desktop) — Rail flottant minimaliste
+// ═══════════════════════════════════════════════════════════════════════════
+.shell-wrapper.icon-only {
+
+  @media (min-width: 768px) {
+
+    .sidebar {
+      width: 72px;
+      min-width: 72px;
+      background:
+        linear-gradient(175deg, $s-900 0%, $s-800 50%, #1f0e08 100%);
+      box-shadow: 4px 0 28px rgba(16, 7, 4, .45);
+      align-items: center;
+
+      // Renforce la lueur ambrée en mode rail
+      &::before {
+        background: radial-gradient(
+          ellipse 200% 50% at 50% 0%,
+          rgba(200, 121, 27, .2) 0%,
+          transparent 60%
+        );
+      }
+    }
+
+    // ── Brand : juste le logo, centré ──────────────────────────────────
+    .sidebar-brand {
+      width: 100%;
+      justify-content: center;
+      padding: 0;
+      gap: 0;
+
+      .brand-text,
+      .close-btn { display: none; }
+
+      .brand-logo {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        box-shadow:
+          0 6px 20px rgba(200,121,27,.5),
+          0 0 0 1px rgba(255,255,255,.08);
+      }
+    }
+
+    // ── Séparateur ─────────────────────────────────────────────────────
+    .divider { width: 40px; }
+
+    // ── Nav : icônes centrées dans des pastilles ───────────────────────
+    .sidebar-nav {
+      padding: .5rem .5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+
+      .section-label { display: none; }
+
+      .nav-link {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        justify-content: center;
+        padding: 0;
+        margin-bottom: 3px;
+
+        span { display: none; }
+        .badge { display: none; }
+
+        mat-icon {
+          font-size: 1.25rem;
+          width: 1.25rem;
+          height: 1.25rem;
+        }
+
+        &:hover {
+          background: rgba(255,255,255,.1);
+          mat-icon { transform: none; }
+        }
+
+        &.active {
+          background: linear-gradient(135deg,
+            rgba(200,121,27,.35) 0%,
+            rgba(200,121,27,.15) 100%
+          );
+          box-shadow:
+            0 0 0 1.5px rgba(200,121,27,.5),
+            0 4px 12px rgba(200,121,27,.25),
+            inset 0 0 0 0 transparent;
+          // Retire le trait gauche en mode icône, remplacé par le glow
+          box-shadow:
+            0 0 0 1.5px rgba(229,164,53,.55),
+            0 4px 16px rgba(200,121,27,.3);
+
+          mat-icon { color: $gold-lt; }
+        }
+      }
+    }
+
+    // ── Footer : bouton apps centré ────────────────────────────────────
+    .sidebar-footer {
+      padding: .5rem .5rem .875rem;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+
+      .apps-btn {
+        width: 48px;
+        height: 48px;
+        justify-content: center;
+        padding: 0;
+        border-radius: 14px;
+
+        span { display: none; }
+      }
+    }
+  }
+
+  @media (max-width: 767px) {
+    .sidebar { width: $sidebar-w; min-width: $sidebar-w; }
+  }
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  NAVIGATION BASSE (mobile)
+// ═══════════════════════════════════════════════════════════════════════════
+.bottom-nav {
+  display: none;
+
+  @media (max-width: 767px) {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 64px;
+    background: $card-bg;
+    border-top: 1.5px solid $border;
+    box-shadow: 0 -4px 24px rgba(44, 21, 9, .09);
+    z-index: 60;
+  }
+}
+
+.bottom-nav-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-decoration: none;
+  color: #c0a08a;
+  font-size: .6rem;
+  font-weight: 500;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-family: 'Roboto', sans-serif;
+  transition: color .2s;
+  padding: 0;
+
+  mat-icon { font-size: 1.3rem; width: 1.3rem; height: 1.3rem; }
+  &.active, &:hover { color: var(--app-color, #{$amber}); }
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  BOUTON COLLAPSE (desktop)
+// ═══════════════════════════════════════════════════════════════════════════
+.collapse-btn {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .08);
+  color: rgba(255, 255, 255, .45);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all $trans;
+
+  @media (max-width: 767px) { display: none; }
+
+  mat-icon { font-size: .88rem; width: .88rem; height: .88rem; }
+  &:hover { background: rgba(200, 121, 27, .3); color: $gold; }
+}
+
+
+// ═══════════════════════════════════════════════════════════════════════════
+//  PASTILLE BRAND TOPBAR
+// ═══════════════════════════════════════════════════════════════════════════
+.topbar-brand-pill {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  mat-icon { font-size: 1rem; width: 1rem; height: 1rem; }
 }

@@ -8,7 +8,8 @@ import { MatInputModule }       from '@angular/material/input';
 import { MatTooltipModule }     from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { ToastrService }        from 'ngx-toastr';
-import { forkJoin }             from 'rxjs';
+import { forkJoin, of }         from 'rxjs';
+import { catchError }           from 'rxjs/operators';
 import { ClientService }             from '../../../../../_shared/services/client.service';
 import { AffectationPistoletService } from '../../../../../_shared/services/affectation-pistolet.service';
 import { PistoletService }           from '../../../../../_shared/services/pistolet.service';
@@ -387,10 +388,10 @@ export class CreanceRapideComponent implements OnInit {
     this.loadingData.set(true);
     this.errorData.set('');
     forkJoin({
-      clients:      this.clientSvc.list(),
-      affectations: this.affectationSvc.list(),
-      pistolets:    this.pistoletSvc.list(),
-      employees:    this.employeeSvc.list(),
+      clients:      this.clientSvc.list().pipe(catchError(() => of([] as Client[]))),
+      affectations: this.affectationSvc.list().pipe(catchError(() => { this.toastr.warning('Aucune affectation disponible (serveur indisponible)', 'Avertissement'); return of([] as AffectationPistolet[]); })),
+      pistolets:    this.pistoletSvc.list().pipe(catchError(() => of([] as Pistolet[]))),
+      employees:    this.employeeSvc.list().pipe(catchError(() => of([] as Employee[]))),
     }).subscribe({
       next: ({ clients, affectations, pistolets, employees }) => {
         this._clients.set(clients.filter(c => c.is_active));
@@ -399,8 +400,8 @@ export class CreanceRapideComponent implements OnInit {
         this._employees.set(employees);
         this.loadingData.set(false);
       },
-      error: (err: Error) => {
-        this.errorData.set(err.message ?? 'Erreur de chargement');
+      error: (err: any) => {
+        this.errorData.set(err?.error?.message || 'Erreur de connexion au serveur. Veuillez réessayer.');
         this.loadingData.set(false);
       },
     });
@@ -456,9 +457,9 @@ export class CreanceRapideComponent implements OnInit {
         this._litres.set(null);
         this.searchQuery = '';
       },
-      error: (err: Error) => {
+      error: (err: any) => {
         this.loading.set(false);
-        this.toastr.error(err.message ?? 'Erreur lors de l\'enregistrement.', 'Erreur');
+        this.toastr.error(err?.error?.message || 'Erreur lors de l\'enregistrement.', 'Erreur');
       },
     });
   }

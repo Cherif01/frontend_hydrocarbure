@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MatListModule } from '@angular/material/list';
@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDividerModule } from '@angular/material/divider';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { AuthService } from '../../services/auth.service';
 import { TENANT_MENU, APP_INFO, MenuItem } from './tenant-menu.token';
 import { AppLoaderComponent } from '../../components/app-loader/app-loader.component';
@@ -23,6 +24,7 @@ import { AppLoaderComponent } from '../../components/app-loader/app-loader.compo
     MatButtonModule,
     MatMenuModule,
     MatDividerModule,
+    MatTooltipModule,
     AppLoaderComponent,
   ],
   templateUrl: './tenant-shell.component.html',
@@ -38,8 +40,14 @@ export class TenantShellComponent {
 
   isLoading = signal(true);
   sidebarCollapsed = signal(window.innerWidth < 768);
+  desktopIconOnly = signal(false);
 
   groupedMenu = this.buildGroups();
+
+  bottomNavItems = computed(() => {
+    const flat = this.groupedMenu.flatMap(g => g.items);
+    return flat.slice(0, 4);
+  });
 
   private buildGroups(): { section: string | null; items: MenuItem[] }[] {
     const groups: { section: string | null; items: MenuItem[] }[] = [];
@@ -60,6 +68,10 @@ export class TenantShellComponent {
 
   toggleSidebar(): void {
     this.sidebarCollapsed.update((v) => !v);
+  }
+
+  toggleDesktopMode(): void {
+    this.desktopIconOnly.update((v) => !v);
   }
 
   onMobileNav(): void {

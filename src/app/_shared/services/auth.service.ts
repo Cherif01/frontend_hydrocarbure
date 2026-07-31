@@ -48,6 +48,11 @@ export class AuthService {
     () => this._user()?.affectations?.find(a => a.is_active)?.station ?? null
   );
 
+  /** ID de la station active — directement depuis station_id de l'affectation (station.id absent du payload /me) */
+  readonly activeStationId = computed(
+    () => this._user()?.affectations?.find(a => a.is_active)?.station_id ?? null
+  );
+
   // ─── Chargement initial depuis localStorage ───────────────────
   private _loadUser(): User | null {
     try {
@@ -77,7 +82,7 @@ export class AuthService {
   private _unwrap<T>(obs: Observable<ApiResponse<T>>): Observable<T> {
     return obs.pipe(
       map(res => {
-        if (res.status === 0) throw new Error(res.message);
+        if (res.status === 0) throw Object.assign(new Error(res.message), { error: { message: res.message } });
         return res.data as T;
       })
     );
@@ -101,7 +106,7 @@ export class AuthService {
       .post<ApiResponse<User> & { token?: string }>(`${BASE}/auth/login`, { telephone, password })
       .pipe(
         map(res => {
-          if (res.status === 0) throw new Error(res.message);
+          if (res.status === 0) throw Object.assign(new Error(res.message), { error: { message: res.message } });
           const user  = res.data as User;
           const token = res.token ?? '';
           this._saveSession(user, token);
@@ -118,7 +123,7 @@ export class AuthService {
       .post<ApiResponse<User> & { token?: string }>(`${BASE}/auth/register`, body)
       .pipe(
         map(res => {
-          if (res.status === 0) throw new Error(res.message);
+          if (res.status === 0) throw Object.assign(new Error(res.message), { error: { message: res.message } });
           const user  = res.data as User;
           const token = res.token ?? '';
           this._saveSession(user, token);
@@ -137,7 +142,7 @@ export class AuthService {
   me(): Observable<User> {
     return this.http.get<ApiResponse<User>>(`${BASE}/auth/me`).pipe(
       map(res => {
-        if (res.status === 0) throw new Error(res.message);
+        if (res.status === 0) throw Object.assign(new Error(res.message), { error: { message: res.message } });
         const user = res.data as User;
         localStorage.setItem(USER_KEY, JSON.stringify(user));
         this._user.set(user);

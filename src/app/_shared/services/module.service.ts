@@ -16,7 +16,7 @@ export class ModuleService {
   private unwrap<T>(obs: Observable<ApiResponse<T>>): Observable<T> {
     return obs.pipe(
       map(res => {
-        if (res.status === 0) throw new Error(res.message);
+        if (res.status === 0) throw Object.assign(new Error(res.message), { error: { message: res.message } });
         return res.data as T;
       })
     );

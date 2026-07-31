@@ -11,11 +11,11 @@ export interface CreateApprovisionPayload {
   affectation_citerne_id: number;
   date_approvision: string;
   total_litre_theorique: number;
-  total_litre_reel?: number;
-  appro_compartiment_jauges?: {
+  total_litre_reel: number;
+  appro_compartiment_jauges: {
     hydrocarbure_id: number;
     num_compartiment: number;
-    valeur_jauge?: number;
+    valeur_jauge: number | null;
     volume_reel: number;
     volume_theorique: number;
   }[];
@@ -27,7 +27,7 @@ export class ApprovisionService {
   private readonly base = `${environment.apiUrl}/transport/approvisions`;
 
   private unwrap<T>(obs: Observable<ApiResponse<T>>): Observable<T> {
-    return obs.pipe(map(res => { if (res.status === 0) throw new Error(res.message); return res.data as T; }));
+    return obs.pipe(map(res => { if (res.status === 0) throw Object.assign(new Error(res.message), { error: { message: res.message } }); return res.data as T; }));
   }
 
   list(): Observable<Approvision[]> {
@@ -48,7 +48,7 @@ export class ApprovisionService {
 
   delete(id: number): Observable<void> {
     return this.http.delete<ApiResponse<void>>(`${this.base}/${id}`).pipe(
-      map(res => { if (res.status === 0) throw new Error(res.message); })
+      map(res => { if (res.status === 0) throw Object.assign(new Error(res.message), { error: { message: res.message } }); })
     );
   }
 }

@@ -237,6 +237,7 @@ export interface Pistolet {
   hydrocarbure_id: number;
   libelle: string;
   is_active: boolean;
+  latest_index?: number | null;
   pompe?: { id: number; reference: string; station_id: number; libelle: string; station?: { id: number; reference: string; libelle: string } };
   hydrocarbure?: { id: number; libelle: string; prix_achat: string; prix_vente: string };
   created_by: ActorRef;
@@ -572,6 +573,7 @@ export interface MaintenanceCiterne {
 // ─── Transport — Affectation Citernes ───────────────────────────
 export interface AffectationCiterne {
   id: number;
+  station_id?: number;
   employee_id: number;
   citerne_id: number;
   date_affectation: string;

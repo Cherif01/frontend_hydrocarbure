@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { ResolveFn } from '@angular/router';
 import { forkJoin, of } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
+import { ToastrService } from 'ngx-toastr';
 
 import { AffectationPistoletService } from '../../../../_shared/services/affectation-pistolet.service';
 import { PistoletService }            from '../../../../_shared/services/pistolet.service';
@@ -13,6 +14,10 @@ import { CuveService }                from '../../../../_shared/services/cuve.se
 import { CuveJaugeageService }        from '../../../../_shared/services/cuve-jaugeage.service';
 import { ApprovisionService }         from '../../../../_shared/services/approvision.service';
 import { ListPageData }               from '../../../../_shared/components/app-list-page/app-list-page.component';
+import {
+  AffectationPistolet, Pistolet, Employee,
+  Client, Creance, Cuve, CuveJaugeage,
+} from '../../../../_shared/api/models';
 
 const C = '#388e3c';
 
@@ -20,10 +25,7 @@ const empty = (overrides: Partial<ListPageData>): ListPageData => ({
   title: '', icon: '', color: C, stats: [], actions: [], columns: [], rows: [], ...overrides,
 });
 
-const fmt  = (n: number, dec = 0) => n.toLocaleString('fr-FR', { maximumFractionDigits: dec });
-const fmtD = (iso: string) => new Date(iso).toLocaleDateString('fr-GN');
-const fmtT = (iso: string) => new Date(iso).toLocaleTimeString('fr-GN', { hour: '2-digit', minute: '2-digit' });
-const fmtDT = (iso: string) => `${fmtD(iso)} ${fmtT(iso)}`;
+const fmt     = (n: number, dec = 0) => n.toLocaleString('fr-FR', { maximumFractionDigits: dec });
 const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString();
 
 // ── Shifts ─────────────────────────────────────────────────────────
@@ -31,53 +33,73 @@ export const shiftsResolver: ResolveFn<ListPageData> = () => {
   const affSvc  = inject(AffectationPistoletService);
   const pistSvc = inject(PistoletService);
   const empSvc  = inject(EmployeeService);
+  const toast   = inject(ToastrService);
 
-  return forkJoin({ affs: affSvc.list(), pistolets: pistSvc.list(), employees: empSvc.list() }).pipe(
+  return forkJoin({
+    affs:      affSvc.list().pipe(catchError((e) => { toast.error(e?.error?.message || 'Impossible de charger les shifts', 'Erreur serveur'); return of([] as AffectationPistolet[]); })),
+    pistolets: pistSvc.list().pipe(catchError(() => of([] as Pistolet[]))),
+    employees: empSvc.list().pipe(catchError(() => of([] as Employee[]))),
+  }).pipe(
     map(({ affs, pistolets, employees }) => {
       const pMap = Object.fromEntries(pistolets.map(p => [p.id, p]));
       const eMap = Object.fromEntries(employees.map(e => [e.id, e]));
 
-      const enCours    = affs.filter(a => a.is_active).length;
-      const totalL     = affs.reduce((s, a) => s + (a.litre_vendu ?? 0), 0);
-      const operateurs = new Set(affs.map(a => a.employee_id)).size;
-      const today      = affs.filter(a => isToday(a.created_at)).length;
+      // trier du plus récent au plus ancien
+      const sorted = [...affs].sort((a, b) =>
+        new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+      );
+
+      const enCours      = affs.filter(a => a.is_active).length;
+      const today        = affs.filter(a => isToday(a.created_at));
+      const volAujourd   = today.reduce((s, a) => s + (a.litre_vendu ?? 0), 0);
+      const caAujourd    = today.reduce((s, a) => s + (a.montant_recu ?? 0), 0);
+      const operateurs   = new Set(affs.map(a => a.employee_id)).size;
 
       return {
         title: 'Gestion des shifts',
         icon: 'schedule',
         color: C,
         stats: [
-          { label: "Shifts aujourd'hui", value: String(today),                               icon: 'schedule',    color: C          },
-          { label: 'En cours',           value: String(enCours),                             icon: 'play_circle', color: '#10b981'  },
-          { label: 'Volume total',       value: fmt(totalL) + ' L',                         icon: 'water_drop',  color: '#1976d2'  },
-          { label: 'Opérateurs',         value: String(operateurs),                          icon: 'people',      color: '#f97316'  },
+          { label: "Shifts aujourd'hui", value: String(today.length),               icon: 'schedule',    color: C         },
+          { label: 'En cours',           value: String(enCours),                    icon: 'play_circle', color: '#10b981' },
+          { label: "Volume du jour",     value: fmt(volAujourd, 1) + ' L',         icon: 'water_drop',  color: '#1976d2' },
+          { label: "CA du jour",         value: fmt(caAujourd) + ' GNF',           icon: 'payments',    color: '#f97316' },
         ],
-        actions: [
-          { label: 'Ouvrir shift',    icon: 'play_circle',  primary: true },
-          { label: 'Clôturer shift',  icon: 'stop_circle',  warn: true    },
-        ],
+        actions: [],
         columns: [
-          { key: 'pistolet',    header: 'Pistolet'                                          },
-          { key: 'operateur',   header: 'Opérateur'                                         },
-          { key: 'debut',       header: 'Ouverture'                                         },
-          { key: 'fin',         header: 'Fermeture'                                         },
-          { key: 'volume',      header: 'Volume (L)',             align: 'right', type: 'amount'  },
-          { key: 'montant',     header: 'Montant attendu (GNF)', align: 'right', type: 'amount'  },
-          { key: 'ecart',       header: 'Écart (GNF)',           align: 'right', type: 'amount'  },
-          { key: 'statut',      header: 'Statut',                                type: 'status'  },
+          { key: 'pistolet',    header: 'Pistolet'                                              },
+          { key: 'produit',     header: 'Produit'                                               },
+          { key: 'operateur',   header: 'Pompiste'                                              },
+          { key: 'debut',       header: 'Ouverture'                                             },
+          { key: 'fin',         header: 'Fermeture'                                             },
+          { key: 'idxOuv',      header: 'Index ouv.',   align: 'right', type: 'amount' as const },
+          { key: 'idxFer',      header: 'Index fer.',   align: 'right', type: 'amount' as const },
+          { key: 'volume',      header: 'Litres vendus', align: 'right', type: 'amount' as const },
+          { key: 'prixJour',    header: 'Prix/L (GNF)', align: 'right', type: 'amount' as const },
+          { key: 'montant',     header: 'Montant attendu', align: 'right', type: 'amount' as const },
+          { key: 'recu',        header: 'Montant reçu',   align: 'right', type: 'amount' as const },
+          { key: 'ecart',       header: 'Écart',          align: 'right', type: 'amount' as const },
+          { key: 'statut',      header: 'Statut',                         type: 'status'  as const },
         ],
-        rows: affs.map(a => {
+        rows: sorted.map(a => {
           const p     = pMap[a.pistolet_id];
           const e     = eMap[a.employee_id];
-          const ecart = a.montant_recu != null && a.montant_attentu != null ? a.montant_recu - a.montant_attentu : null;
+          const ecart = a.montant_recu != null && a.montant_attentu != null
+            ? a.montant_recu - a.montant_attentu
+            : null;
           return {
-            pistolet:  p?.libelle ?? `Pistolet #${a.pistolet_id}`,
-            operateur: e?.name    ?? `Employé #${a.employee_id}`,
-            debut:     fmtDT(a.created_at),
-            fin:       !a.is_active ? fmtDT(a.updated_at) : '—',
-            volume:    a.litre_vendu   != null ? fmt(a.litre_vendu, 1)  : '—',
-            montant:   a.montant_attentu != null ? fmt(a.montant_attentu) : '—',
-            ecart:     ecart != null ? fmt(ecart) : '—',
+            pistolet:  p?.libelle                    ?? `Pistolet #${a.pistolet_id}`,
+            produit:   p?.hydrocarbure?.libelle      ?? '—',
+            operateur: e?.name                       ?? `Employé #${a.employee_id}`,
+            debut:     a.created_at,
+            fin:       !a.is_active ? a.updated_at   : '—',
+            idxOuv:    fmt(a.index_ouverture, 1),
+            idxFer:    a.index_fermeture != null ? fmt(a.index_fermeture, 1) : '—',
+            volume:    a.litre_vendu    != null ? fmt(a.litre_vendu, 1)     : '—',
+            prixJour:  a.prix_vente_jour != null ? fmt(a.prix_vente_jour)   : '—',
+            montant:   a.montant_attentu != null ? fmt(a.montant_attentu)   : '—',
+            recu:      a.montant_recu   != null ? fmt(a.montant_recu)       : '—',
+            ecart:     ecart != null ? fmt(ecart)                            : '—',
             statut:    a.is_active ? 'En cours' : 'Clôturé',
           };
         }),
@@ -91,8 +113,12 @@ export const shiftsResolver: ResolveFn<ListPageData> = () => {
 export const relevesResolver: ResolveFn<ListPageData> = () => {
   const affSvc  = inject(AffectationPistoletService);
   const pistSvc = inject(PistoletService);
+  const toast   = inject(ToastrService);
 
-  return forkJoin({ affs: affSvc.list(), pistolets: pistSvc.list() }).pipe(
+  return forkJoin({
+    affs:      affSvc.list().pipe(catchError((e) => { toast.error(e?.error?.message || 'Impossible de charger les relevés', 'Erreur serveur'); return of([] as AffectationPistolet[]); })),
+    pistolets: pistSvc.list().pipe(catchError(() => of([] as Pistolet[]))),
+  }).pipe(
     map(({ affs, pistolets }) => {
       const pMap    = Object.fromEntries(pistolets.map(p => [p.id, p]));
       const totalL  = affs.reduce((s, a) => s + (a.litre_vendu ?? 0), 0);
@@ -109,9 +135,7 @@ export const relevesResolver: ResolveFn<ListPageData> = () => {
           { label: 'En cours',         value: String(enCours),             icon: 'play_circle',       color: '#10b981' },
           { label: 'Pistolets actifs', value: String(actifP),              icon: 'local_gas_station', color: '#f97316' },
         ],
-        actions: [
-          { label: 'Nouveau relevé', icon: 'add', primary: true },
-        ],
+        actions: [],
         columns: [
           { key: 'pistolet',    header: 'Pistolet'                                              },
           { key: 'produit',     header: 'Produit'                                               },
@@ -131,7 +155,7 @@ export const relevesResolver: ResolveFn<ListPageData> = () => {
             indexFin:   a.index_fermeture != null ? fmt(a.index_fermeture, 1) : '—',
             volume:     a.litre_vendu     != null ? fmt(a.litre_vendu, 1) : '—',
             montant:    a.montant_attentu != null ? fmt(a.montant_attentu) : '—',
-            date:       fmtDT(a.created_at),
+            date:       a.created_at,
             statut:     a.is_active ? 'En cours' : 'Clôturé',
           };
         }),
@@ -143,7 +167,7 @@ export const relevesResolver: ResolveFn<ListPageData> = () => {
 
 // ── Clients crédit ─────────────────────────────────────────────────
 export const clientsResolver: ResolveFn<ListPageData> = () => {
-  const clientSvc = inject(ClientService);
+  const clientSvc  = inject(ClientService);
 
   return clientSvc.list().pipe(
     map(clients => {
@@ -189,7 +213,10 @@ export const creancesResolver: ResolveFn<ListPageData> = () => {
   const creanceSvc = inject(CreanceService);
   const clientSvc  = inject(ClientService);
 
-  return forkJoin({ creances: creanceSvc.list(), clients: clientSvc.list() }).pipe(
+  return forkJoin({
+    creances: creanceSvc.list().pipe(catchError(() => of([] as Creance[]))),
+    clients:  clientSvc.list().pipe(catchError(() => of([] as Client[]))),
+  }).pipe(
     map(({ creances, clients }) => {
       const cMap       = Object.fromEntries(clients.map(c => [c.id, c]));
       const totalMont  = creances.reduce((s, c) => s + c.montant, 0);
@@ -224,7 +251,7 @@ export const creancesResolver: ResolveFn<ListPageData> = () => {
           const reste  = c.montant - paye;
           return {
             client:  cMap[c.client_id]?.name ?? `Client #${c.client_id}`,
-            date:    fmtD(c.date_creance),
+            date:    c.date_creance,
             litres:  fmt(c.total_litre, 1),
             montant: fmt(c.montant),
             paye:    fmt(paye),
@@ -272,7 +299,7 @@ export const caisseResolver: ResolveFn<ListPageData> = () => {
           { key: 'nature',      header: 'Nature',         type: 'status' as const   },
         ],
         rows: ops.map(o => ({
-          date:        fmtDT(o.date_operation),
+          date:        o.date_operation,
           operation:   o.type_operation?.libelle ?? '—',
           montant:     fmt(o.montant),
           caisse:      o.caisse?.libelle ?? '—',
@@ -290,7 +317,10 @@ export const jaugeagesResolver: ResolveFn<ListPageData> = () => {
   const jaugSvc = inject(CuveJaugeageService);
   const cuveSvc = inject(CuveService);
 
-  return forkJoin({ jaugeages: jaugSvc.list(), cuves: cuveSvc.list() }).pipe(
+  return forkJoin({
+    jaugeages: jaugSvc.list().pipe(catchError(() => of([] as CuveJaugeage[]))),
+    cuves:     cuveSvc.list().pipe(catchError(() => of([] as Cuve[]))),
+  }).pipe(
     map(({ jaugeages, cuves }) => {
       const cMap      = Object.fromEntries(cuves.map(c => [c.id, c]));
       const totalEcart = jaugeages.reduce((s, j) => s + j.ecart, 0);
@@ -325,7 +355,7 @@ export const jaugeagesResolver: ResolveFn<ListPageData> = () => {
           return {
             cuve:     cuve?.libelle     ?? `Cuve #${j.cuve_id}`,
             produit:  cuve?.hydrocarbure?.libelle ?? '—',
-            date:     fmtD(j.date_jauge),
+            date:     j.date_jauge,
             volReel:  fmt(j.volume_reel, 1),
             volTheo:  fmt(j.volume_theorique, 1),
             ecart:    fmt(j.ecart, 1),
@@ -344,7 +374,10 @@ export const stockCuvesResolver: ResolveFn<ListPageData> = () => {
   const cuveSvc = inject(CuveService);
   const jaugSvc = inject(CuveJaugeageService);
 
-  return forkJoin({ cuves: cuveSvc.list(), jaugeages: jaugSvc.list() }).pipe(
+  return forkJoin({
+    cuves:     cuveSvc.list().pipe(catchError(() => of([] as Cuve[]))),
+    jaugeages: jaugSvc.list().pipe(catchError(() => of([] as CuveJaugeage[]))),
+  }).pipe(
     map(({ cuves, jaugeages }) => {
       const actives   = cuves.filter(c => c.is_active).length;
       const totalCap  = cuves.reduce((s, c) => s + c.capacite, 0);
@@ -395,7 +428,7 @@ export const stockCuvesResolver: ResolveFn<ListPageData> = () => {
             stockActuel: fmt(stock, 0),
             capacite:    fmt(c.capacite),
             taux:        `${taux}%`,
-            dernierJauge: j ? fmtD(j.date_jauge) : '—',
+            dernierJauge: j ? j.date_jauge : '—',
             statut:      !c.is_active ? 'Inactif' : taux < 20 ? 'Critique' : taux < 40 ? 'Faible' : 'Normal',
           };
         }),
@@ -444,7 +477,7 @@ export const approvisionsResolver: ResolveFn<ListPageData> = () => {
           const ecartAbs = Math.abs(a.ecart);
           return {
             reference: a.reference,
-            date:      fmtD(a.date_approvision),
+            date:      a.date_approvision,
             citerne:   aff?.citerne?.immatriculation ?? '—',
             chauffeur: aff?.employee?.name           ?? '—',
             volTheo:   fmt(a.total_litre_theorique, 0),
